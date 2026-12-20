@@ -1,8 +1,8 @@
 ![Sonatry · Local speech processing](.github/sonatry.svg)
 
-**Transcribe a recording, find a sentence and play the audio behind it.** Sonatry runs speech recognition locally. Use the desktop app, share a session across clients, or embed the engine in your own software.
+**Transcribe a recording, find a sentence and play the audio behind it.** [Sonatry.Core](https://github.com/ToxaKZ/Sonatry.Core) is the Rust engine behind local speech recognition. Use it from a desktop app, a shared server, your own software or a Unity game.
 
-[Try a recording](#transcribe-a-wav) · [Desktop](https://github.com/ToxaKZ/Sonatry.NoteTaker#readme) · [Server](https://github.com/ToxaKZ/Sonatry.Server#readme) · [Unity](https://github.com/ToxaKZ/Sonatry.Unity#readme) · [All repositories](#choose-a-project) · [MIT](LICENSE)
+[Try a recording](#transcribe-a-wav) · [Architecture](#how-the-pieces-fit) · [Desktop](https://github.com/ToxaKZ/Sonatry.NoteTaker#readme) · [Server](https://github.com/ToxaKZ/Sonatry.Server#readme) · [Unity](https://github.com/ToxaKZ/Sonatry.Unity#readme) · [All repositories](#choose-a-project) · [MIT](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/notetaker-dark.png">
@@ -13,7 +13,7 @@
 
 ## Choose a project
 
-Sonatry **0.2 alpha** is available as source. Start with an app or pick the libraries you need.
+This repository is the guide to **Sonatry 0.2 alpha**. Each project below has its own source and build instructions. To try transcription, start with [Core and a WAV file](#transcribe-a-wav).
 
 | I want to… | Start here |
 | --- | --- |
@@ -71,20 +71,24 @@ Choose **Импорт** and open `.local/audio/jfk.wav`. Select a transcript lin
 
 ```mermaid
 flowchart LR
-  Mic[Microphone or WAV] --> Core[Rust Core]
-  Core -->|C ABI| Net[.NET SDK]
-  Core -->|C ABI| Node[Node.js SDK]
-  Net --> Host[.NET Host]
-  Plugins[Plugins and composition] --> Host
-  Host --> Desktop[NoteTaker]
-  Host --> Server[Server]
-  Data[(Rust Data)] --- Net
-  Data --- Node
-  Unity[Unity microphone] --> Worker[Local worker]
-  Worker -->|Rust API| Core
+  Core["Sonatry.Core · Rust"] -->|C ABI| Net["Sonatry.Net"]
+  Core -->|C ABI| Node["Sonatry.Node"]
+  Core -->|Rust API| Worker["Sonatry.Unity worker"]
+  Data[("Sonatry.Data · Rust")] -->|C ABI| Net
+  Data -->|C ABI| Node
+  Net --> Host["Sonatry.Net.Host"]
+  Plugins["Sonatry.Plugins"] -->|Composition| Host
+  Host --> Desktop["Sonatry.NoteTaker"]
+  Host --> Server["Sonatry.Server"]
+  Worker -->|Transcript| Unity["Unity package"]
+  Unity --> Game["Sonatry.Genesis"]
 ```
 
-Core can transcribe without a database. Data can search a saved meeting without starting the recognizer. NoteTaker embeds the host. Server owns the host for connected clients. Give each running host its own archive. The Unity package uses a separate worker and has no .NET server dependency.
+**Speech and storage.** [Core](https://github.com/ToxaKZ/Sonatry.Core) turns audio into timestamped text. [Data](https://github.com/ToxaKZ/Sonatry.Data) stores audio and transcript revisions. You can transcribe without a database or search a saved meeting without loading a model.
+
+**Desktop and server.** [NoteTaker](https://github.com/ToxaKZ/Sonatry.NoteTaker) embeds the .NET host in an Avalonia app. [Server](https://github.com/ToxaKZ/Sonatry.Server) runs the same host for connected clients. Both use the plugin catalog from [Sonatry.Plugins](https://github.com/ToxaKZ/Sonatry.Plugins). Give each running host its own archive.
+
+**Embedding.** The [.NET](https://github.com/ToxaKZ/Sonatry.Net) and [Node.js](https://github.com/ToxaKZ/Sonatry.Node) SDKs load Core and Data independently. [Sonatry.Unity](https://github.com/ToxaKZ/Sonatry.Unity) runs Core in a local Rust process and returns text to the game. [Genesis](https://github.com/ToxaKZ/Sonatry.Genesis) turns that text into orders.
 
 ## Privacy and release status
 
